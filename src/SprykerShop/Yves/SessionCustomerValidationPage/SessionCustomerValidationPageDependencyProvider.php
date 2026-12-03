@@ -71,6 +71,8 @@ class SessionCustomerValidationPageDependencyProvider extends AbstractBundleDepe
     }
 
     /**
+     * @api
+     *
      * @throws \SprykerShop\Yves\SessionCustomerValidationPage\Exception\MissingCustomerSessionSaverPluginException
      */
     protected function getCustomerSessionSaverPlugin(): CustomerSessionSaverPluginInterface
@@ -100,6 +102,8 @@ class SessionCustomerValidationPageDependencyProvider extends AbstractBundleDepe
     }
 
     /**
+     * @api
+     *
      * @deprecated Use {@link getCustomerSessionValidatorPluginS()} instead.
      *
      * @throws \SprykerShop\Yves\SessionCustomerValidationPage\Exception\MissingCustomerSessionValidatorPluginException
@@ -128,6 +132,8 @@ class SessionCustomerValidationPageDependencyProvider extends AbstractBundleDepe
     }
 
     /**
+     * @api
+     *
      * @return array<\SprykerShop\Yves\SessionCustomerValidationPageExtension\Dependency\Plugin\CustomerSessionValidatorPluginInterface>
      */
     protected function getCustomerSessionValidatorPlugins(): array
