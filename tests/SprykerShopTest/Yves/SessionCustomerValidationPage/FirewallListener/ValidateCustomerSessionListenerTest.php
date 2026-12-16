@@ -10,6 +10,7 @@ namespace SprykerShopTest\Yves\SessionCustomerValidationPage\FirewallListener;
 use Codeception\Test\Unit;
 use Generated\Shared\Transfer\CustomerTransfer;
 use SprykerShop\Yves\SessionCustomerValidationPage\FirewallListener\ValidateCustomerSessionListener;
+use SprykerShop\Yves\SessionCustomerValidationPageExtension\Dependency\Plugin\CustomerSessionValidatorPluginInterface;
 use SprykerShopTest\Yves\SessionCustomerValidationPage\SessionCustomerValidationPageYvesTester;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -207,6 +208,72 @@ class ValidateCustomerSessionListenerTest extends Unit
 
         // Act
         $validateCustomerSessionListener->authenticate($eventMock);
+    }
+
+    public function testAuthenticateShouldInvalidateSessionWhenValidatorPluginFailsAndDeprecatedValidatorPluginIsNotProvided(): void
+    {
+        // Arrange
+        $validateCustomerSessionListener = $this->createAuthenticatedListener(null, [
+            $this->tester->createCustomerSessionValidatorPluginMock(true),
+            $this->tester->createCustomerSessionValidatorPluginMock(),
+        ]);
+        $sessionMock = $this->createSessionMock();
+
+        // Assert
+        $sessionMock->expects($this->once())->method('invalidate');
+
+        // Act
+        $validateCustomerSessionListener->authenticate($this->createEventMock($this->createRequestMock($sessionMock)));
+    }
+
+    public function testAuthenticateShouldNotInvalidateSessionWhenNoValidatorPluginIsProvided(): void
+    {
+        // Arrange
+        $validateCustomerSessionListener = $this->createAuthenticatedListener(null, []);
+        $sessionMock = $this->createSessionMock();
+
+        // Assert
+        $sessionMock->expects($this->never())->method('invalidate');
+
+        // Act
+        $validateCustomerSessionListener->authenticate($this->createEventMock($this->createRequestMock($sessionMock)));
+    }
+
+    public function testAuthenticateShouldIgnoreDeprecatedValidatorPluginWhenValidatorPluginsAreProvided(): void
+    {
+        // Arrange
+        $deprecatedValidatorPluginMock = $this->tester->createCustomerSessionValidatorPluginMock();
+        $validateCustomerSessionListener = $this->createAuthenticatedListener($deprecatedValidatorPluginMock, [
+            $this->tester->createCustomerSessionValidatorPluginMock(true),
+        ]);
+
+        // Assert
+        $deprecatedValidatorPluginMock->expects($this->never())->method('validate');
+
+        // Act
+        $validateCustomerSessionListener->authenticate($this->createEventMock($this->createRequestMock($this->createSessionMock())));
+    }
+
+    /**
+     * @param array<\SprykerShop\Yves\SessionCustomerValidationPageExtension\Dependency\Plugin\CustomerSessionValidatorPluginInterface> $customerSessionValidatorPlugins
+     */
+    protected function createAuthenticatedListener(
+        ?CustomerSessionValidatorPluginInterface $customerSessionValidatorPlugin,
+        array $customerSessionValidatorPlugins
+    ): ValidateCustomerSessionListener {
+        return new ValidateCustomerSessionListener(
+            $this->tester->createCustomerClientMock(
+                (new CustomerTransfer())
+                    ->setIdCustomer(1)
+                    ->setCustomerReference('customer_reference'),
+            ),
+            $customerSessionValidatorPlugin,
+            $this->tester->createConfigMock(),
+            $customerSessionValidatorPlugins,
+            $this->createTokenStorageMock(
+                $this->tester->createAuthenticationTokenMock(true),
+            ),
+        );
     }
 
     /**

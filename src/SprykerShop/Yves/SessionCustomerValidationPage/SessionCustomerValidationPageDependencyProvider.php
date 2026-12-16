@@ -104,7 +104,7 @@ class SessionCustomerValidationPageDependencyProvider extends AbstractBundleDepe
     /**
      * @api
      *
-     * @deprecated Use {@link getCustomerSessionValidatorPluginS()} instead.
+     * @deprecated Use {@link getCustomerSessionValidatorPlugins()} instead.
      *
      * @throws \SprykerShop\Yves\SessionCustomerValidationPage\Exception\MissingCustomerSessionValidatorPluginException
      */

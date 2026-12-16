@@ -9,6 +9,7 @@ namespace SprykerShopTest\Yves\SessionCustomerValidationPage\Plugin\Security;
 
 use Codeception\Test\Unit;
 use Spryker\Shared\Security\Configuration\SecurityConfiguration;
+use SprykerShop\Yves\SessionCustomerValidationPage\Exception\MissingCustomerSessionValidatorPluginException;
 use SprykerShop\Yves\SessionCustomerValidationPage\Plugin\Security\ValidateCustomerSessionSecurityPlugin;
 use SprykerShop\Yves\SessionCustomerValidationPage\SessionCustomerValidationPageDependencyProvider;
 use SprykerShopTest\Yves\SessionCustomerValidationPage\SessionCustomerValidationPageYvesTester;
@@ -75,9 +76,51 @@ class ValidateCustomerSessionSecurityPluginTest extends Unit
         parent::setUp();
 
         $this->tester->setDependency(
+            SessionCustomerValidationPageDependencyProvider::PLUGINS_CUSTOMER_SESSION_VALIDATOR,
+            [$this->tester->createCustomerSessionValidatorPluginMock()],
+        );
+    }
+
+    public function testExtendShouldNotRequireDeprecatedValidatorPluginWhenValidatorPluginsAreConfigured(): void
+    {
+        // Arrange
+        $validateCustomerSessionSecurityPlugin = new ValidateCustomerSessionSecurityPlugin();
+        $container = $this->tester->getContainer();
+
+        // Act
+        $validateCustomerSessionSecurityPlugin->extend(new SecurityConfiguration(), $container);
+
+        // Assert
+        $this->assertTrue($container->has(static::SERVICE_SECURITY_AUTHENTICATION_LISTENER_CUSTOMER_SESSION_VALIDATOR_PROTO));
+    }
+
+    public function testExtendShouldUseDeprecatedValidatorPluginWhenValidatorPluginsAreNotConfigured(): void
+    {
+        // Arrange
+        $this->tester->setDependency(SessionCustomerValidationPageDependencyProvider::PLUGINS_CUSTOMER_SESSION_VALIDATOR, []);
+        $this->tester->setDependency(
             SessionCustomerValidationPageDependencyProvider::PLUGIN_CUSTOMER_SESSION_VALIDATOR,
             $this->tester->createCustomerSessionValidatorPluginMock(),
         );
+        $container = $this->tester->getContainer();
+
+        // Act
+        (new ValidateCustomerSessionSecurityPlugin())->extend(new SecurityConfiguration(), $container);
+
+        // Assert
+        $this->assertTrue($container->has(static::SERVICE_SECURITY_AUTHENTICATION_LISTENER_CUSTOMER_SESSION_VALIDATOR_PROTO));
+    }
+
+    public function testExtendShouldThrowExceptionWhenNoValidatorPluginIsConfigured(): void
+    {
+        // Arrange
+        $this->tester->setDependency(SessionCustomerValidationPageDependencyProvider::PLUGINS_CUSTOMER_SESSION_VALIDATOR, []);
+
+        // Expect
+        $this->expectException(MissingCustomerSessionValidatorPluginException::class);
+
+        // Act
+        (new ValidateCustomerSessionSecurityPlugin())->extend(new SecurityConfiguration(), $this->tester->getContainer());
     }
 
     public function testExtendShouldNotExtendFirewallWhenFirewallDoesNotExist(): void

@@ -38,7 +38,7 @@ class ValidateCustomerSessionListener extends AbstractListener implements Valida
      */
     public function __construct(
         protected SessionCustomerValidationPageToCustomerClientInterface $customerClient,
-        protected CustomerSessionValidatorPluginInterface $customerSessionValidatorPlugin,
+        protected ?CustomerSessionValidatorPluginInterface $customerSessionValidatorPlugin,
         protected SessionCustomerValidationPageConfig $sessionCustomerValidationPageConfig,
         protected array $customerSessionValidatorPlugins,
         protected ?TokenStorageInterface $tokenStorage = null
@@ -71,15 +71,24 @@ class ValidateCustomerSessionListener extends AbstractListener implements Valida
             ->setIdSession($session->getId())
             ->setEntityType($this->sessionCustomerValidationPageConfig->getSessionEntityType());
 
-        if ($this->customerSessionValidatorPlugins === []) {
-            $this->customerSessionValidatorPlugins = [$this->customerSessionValidatorPlugin];
-        }
-        foreach ($this->customerSessionValidatorPlugins as $customerSessionValidatorPlugin) {
+        foreach ($this->getCustomerSessionValidatorPlugins() as $customerSessionValidatorPlugin) {
             $sessionEntityResponseTransfer = $customerSessionValidatorPlugin->validate($sessionEntityRequestTransfer);
             if ($sessionEntityResponseTransfer->getIsSuccessfull() === false) {
                 $this->customerLogout($session, $event);
             }
         }
+    }
+
+    /**
+     * @return array<\SprykerShop\Yves\SessionCustomerValidationPageExtension\Dependency\Plugin\CustomerSessionValidatorPluginInterface>
+     */
+    protected function getCustomerSessionValidatorPlugins(): array
+    {
+        if ($this->customerSessionValidatorPlugins !== [] || $this->customerSessionValidatorPlugin === null) {
+            return $this->customerSessionValidatorPlugins;
+        }
+
+        return [$this->customerSessionValidatorPlugin];
     }
 
     public function setTokenStorage(TokenStorageInterface $tokenStorage): void

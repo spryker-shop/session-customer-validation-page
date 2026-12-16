@@ -46,11 +46,13 @@ class SessionCustomerValidationPageFactory extends AbstractFactory
 
     public function createValidateCustomerSessionListener(): ValidateCustomerSessionListenerInterface
     {
+        $customerSessionValidatorPlugins = $this->getSessionValidatorPlugins();
+
         return new ValidateCustomerSessionListener(
             $this->getCustomerClient(),
-            $this->getCustomerSessionValidatorPlugin(),
+            $customerSessionValidatorPlugins === [] ? $this->getCustomerSessionValidatorPlugin() : null,
             $this->getConfig(),
-            $this->getSessionValidatorPlugins(),
+            $customerSessionValidatorPlugins,
         );
     }
 
@@ -67,6 +69,9 @@ class SessionCustomerValidationPageFactory extends AbstractFactory
         return $this->getProvidedDependency(SessionCustomerValidationPageDependencyProvider::PLUGIN_CUSTOMER_SESSION_SAVER);
     }
 
+    /**
+     * @deprecated Use {@link getSessionValidatorPlugins()} instead.
+     */
     public function getCustomerSessionValidatorPlugin(): CustomerSessionValidatorPluginInterface
     {
         return $this->getProvidedDependency(SessionCustomerValidationPageDependencyProvider::PLUGIN_CUSTOMER_SESSION_VALIDATOR);
